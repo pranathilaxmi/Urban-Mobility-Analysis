@@ -143,3 +143,38 @@ if traffic_column in df.columns:
     st.dataframe(traffic_levels, use_container_width=True)
 else:
     st.warning("Vehicles column not found.")
+
+# Interactive Traffic Filters
+st.header("🔎 Explore Traffic Data")
+
+col1, col2 = st.columns(2)
+
+with col1:
+    junctions = sorted(df["Junction"].dropna().unique())
+    selected_junction = st.selectbox(
+        "Select Junction",
+        junctions
+    )
+
+with col2:
+    hours = sorted(df["Hour"].dropna().unique())
+    selected_hour = st.selectbox(
+        "Select Hour",
+        hours
+    )
+
+filtered_df = df[
+    (df["Junction"] == selected_junction) &
+    (df["Hour"] == selected_hour)
+]
+
+st.subheader("Filtered Traffic Records")
+st.write("Records found:", len(filtered_df))
+st.dataframe(filtered_df, use_container_width=True)
+
+st.download_button(
+    "📥 Download Filtered Data",
+    filtered_df.to_csv(index=False),
+    "filtered_traffic_data.csv",
+    "text/csv"
+)
