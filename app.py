@@ -4,216 +4,385 @@ import pandas as pd
 import joblib
 import plotly.express as px
 
+# ---------------------------------
+# PAGE CONFIGURATION
+# ---------------------------------
+
 st.set_page_config(
     page_title="Urban Mobility Analysis",
     page_icon="🚦",
     layout="wide"
 )
 
-st.title("🚦 Urban Mobility Analysis")
-st.subheader("Traffic Analysis and Prediction Dashboard")
+# ---------------------------------
+# LOAD DATA AND MODEL
+# ---------------------------------
 
-# Load dataset and model
-df = pd.read_csv("cleaned_urban_mobility.csv")
-model = joblib.load("urban_traffic_model.pkl")
-feature_columns = joblib.load("feature_columns.pkl")
+@st.cache_data
+def load_data():
+    return pd.read_csv("cleaned_urban_mobility.csv")
 
-st.success("Dataset and ML model loaded successfully!")
+@st.cache_resource
+def load_model():
+    model = joblib.load("urban_traffic_model.pkl")
+    features = joblib.load("feature_columns.pkl")
+    return model, features
 
-# Dataset Preview
-st.header("📁 Dataset Preview")
-st.dataframe(df.head(), use_container_width=True)
+df = load_data()
+model, feature_columns = load_model()
 
-# Dashboard Overview
-st.header("📊 Dashboard Overview")
+# ---------------------------------
+# SIDEBAR NAVIGATION
+# ---------------------------------
 
-col1, col2, col3 = st.columns(3)
+st.sidebar.title("🚦 Urban Mobility")
+st.sidebar.caption("Traffic Intelligence Dashboard")
 
-with col1:
-    st.metric("Total Records", f"{df.shape[0]:,}")
-
-with col2:
-    st.metric("Total Features", df.shape[1])
-
-with col3:
-    st.metric("Missing Values", int(df.isnull().sum().sum()))
-
-st.divider()
-
-# Traffic Analysis
-st.header("🚦 Traffic Analysis")
-
-numeric_columns = df.select_dtypes(include="number").columns.tolist()
-
-selected_column = st.selectbox(
-    "Select a feature to analyze",
-    numeric_columns
+page = st.sidebar.radio(
+    "Navigation",
+    [
+        "Dashboard",
+        "Traffic Analysis",
+        "AI Prediction",
+        "Explore Data",
+        "About Project"
+    ]
 )
 
-col1, col2 = st.columns(2)
+st.sidebar.divider()
+st.sidebar.success("Dataset and Model Loaded")
 
-with col1:
-    st.subheader("Distribution")
+# ---------------------------------
+# DASHBOARD PAGE
+# ---------------------------------
 
-    fig1 = px.histogram(
-        df,
-        x=selected_column,
-        title=f"Distribution of {selected_column}"
+if page == "Dashboard":
+
+    st.title("🚦 Urban Mobility Analysis")
+    st.subheader("Smart Traffic Analysis and Prediction")
+
+    st.success("AI Model and Dataset Loaded Successfully!")
+
+    col1, col2, col3 = st.columns(3)
+
+    with col1:
+        st.metric("Total Records", f"{len(df):,}")
+
+    with col2:
+        st.metric("Total Features", len(df.columns))
+
+    with col3:
+        st.metric(
+            "Missing Values",
+            int(df.isnull().sum().sum())
+        )
+
+    st.divider()
+
+    st.header("📊 Dataset Preview")
+    st.dataframe(df.head(10), use_container_width=True)
+
+    st.header("📈 Traffic Overview")
+
+    if "Vehicles" in df.columns:
+        fig = px.histogram(
+            df,
+            x="Vehicles",
+            title="Vehicle Count Distribution",
+            color_discrete_sequence=["#3498DB"]
+        )
+
+        st.plotly_chart(
+            fig,
+            use_container_width=True,
+            key="dashboard_vehicle_distribution"
+        )
+
+# ---------------------------------
+# TRAFFIC ANALYSIS PAGE
+# ---------------------------------
+
+elif page == "Traffic Analysis":
+
+    st.title("📈 Traffic Analysis")
+
+    numeric_columns = df.select_dtypes(
+        include="number"
+    ).columns.tolist()
+
+    selected_column = st.selectbox(
+        "Choose Feature",
+        numeric_columns
     )
 
-    st.plotly_chart(
-        fig1,
-        use_container_width=True,
-        key="traffic_distribution"
+    col1, col2 = st.columns(2)
+
+    with col1:
+        fig1 = px.histogram(
+            df,
+            x=selected_column,
+            title=f"{selected_column} Distribution"
+        )
+
+        st.plotly_chart(
+            fig1,
+            use_container_width=True,
+            key="analysis_distribution"
+        )
+
+    with col2:
+        fig2 = px.line(
+            df.head(100),
+            y=selected_column,
+            title=f"{selected_column} Trend"
+        )
+
+        st.plotly_chart(
+            fig2,
+            use_container_width=True,
+            key="analysis_trend"
+        )
+
+    st.divider()
+
+    if "Hour" in df.columns and "Vehicles" in df.columns:
+
+        st.subheader("🚗 Average Traffic by Hour")
+
+        hourly = df.groupby("Hour")["Vehicles"].mean().reset_index()
+
+        fig3 = px.line(
+            hourly,
+            x="Hour",
+            y="Vehicles",
+            markers=True,
+            title="Hourly Traffic Pattern"
+        )
+
+        st.plotly_chart(
+            fig3,
+            use_container_width=True,
+            key="hourly_traffic"
+        )
+
+    if "Junction" in df.columns and "Vehicles" in df.columns:
+
+        st.subheader("🚦 Junction Traffic Comparison")
+
+        junction = df.groupby("Junction")["Vehicles"].mean().reset_index()
+
+        fig4 = px.bar(
+            junction,
+            x="Junction",
+            y="Vehicles",
+            title="Average Traffic by Junction",
+            color="Vehicles"
+        )
+
+        st.plotly_chart(
+            fig4,
+            use_container_width=True,
+            key="junction_traffic"
+        )
+
+    if "Weekday" in df.columns and "Vehicles" in df.columns:
+
+        st.subheader("📅 Weekday Traffic")
+
+        weekday = df.groupby("Weekday")["Vehicles"].mean().reset_index()
+
+        fig5 = px.line(
+            weekday,
+            x="Weekday",
+            y="Vehicles",
+            markers=True,
+            title="Average Traffic by Weekday"
+        )
+
+        st.plotly_chart(
+            fig5,
+            use_container_width=True,
+            key="weekday_traffic"
+        )
+
+# ---------------------------------
+# AI PREDICTION PAGE
+# ---------------------------------
+
+elif page == "AI Prediction":
+
+    st.title("🤖 AI Traffic Prediction")
+
+    st.write(
+        "Enter traffic conditions to estimate the vehicle count."
     )
 
-with col2:
-    st.subheader("Trend")
+    missing_features = [
+        col for col in feature_columns
+        if col not in df.columns
+    ]
 
-    fig2 = px.line(
-        df.head(100),
-        y=selected_column,
-        title=f"Trend of {selected_column}"
-    )
+    if missing_features:
 
-    st.plotly_chart(
-        fig2,
-        use_container_width=True,
-        key="traffic_trend"
-    )
+        st.error(
+            f"Missing model features: {missing_features}"
+        )
 
-# Traffic Pattern Analysis
-st.header("📈 Traffic Pattern Insights")
+    else:
 
-st.subheader("1. Average Traffic by Hour")
+        input_data = {}
 
-hourly_traffic = df.groupby("Hour")["Vehicles"].mean()
-st.bar_chart(hourly_traffic)
+        for col in feature_columns:
 
-st.subheader("2. Average Traffic by Junction")
+            if pd.api.types.is_numeric_dtype(df[col]):
 
-junction_traffic = df.groupby("Junction")["Vehicles"].mean()
-st.bar_chart(junction_traffic)
+                input_data[col] = st.number_input(
+                    f"Enter {col}",
+                    value=float(df[col].median()),
+                    key=f"ai_{col}"
+                )
 
-st.subheader("3. Traffic by Weekday")
+            else:
 
-weekday_traffic = df.groupby("Weekday")["Vehicles"].mean()
-st.line_chart(weekday_traffic)
+                options = df[col].dropna().unique().tolist()
 
-# AI Traffic Prediction
-st.header("🤖 AI Traffic Prediction")
+                input_data[col] = st.selectbox(
+                    f"Select {col}",
+                    options,
+                    key=f"ai_{col}"
+                )
 
-st.write("Enter traffic details to predict vehicle count.")
+        if st.button("🚀 Predict Traffic", use_container_width=True):
 
-input_data = {}
-
-missing_features = [
-    col for col in feature_columns if col not in df.columns
-]
-
-if missing_features:
-    st.error(f"Missing model features: {missing_features}")
-else:
-    for col in feature_columns:
-        if df[col].dtype == "object":
-            options = df[col].dropna().unique().tolist()
-
-            input_data[col] = st.selectbox(
-                f"Select {col}",
-                options,
-                key=f"prediction_{col}"
+            input_df = pd.DataFrame(
+                [input_data],
+                columns=feature_columns
             )
+
+            try:
+                prediction = model.predict(input_df)
+
+                st.success("Prediction Completed!")
+
+                st.metric(
+                    "Predicted Vehicle Count",
+                    f"{prediction[0]:.2f}"
+                )
+
+            except Exception as e:
+                st.error(f"Prediction Error: {e}")
+
+# ---------------------------------
+# EXPLORE DATA PAGE
+# ---------------------------------
+
+elif page == "Explore Data":
+
+    st.title("🔎 Explore Traffic Data")
+
+    col1, col2 = st.columns(2)
+
+    with col1:
+
+        if "Junction" in df.columns:
+
+            junctions = sorted(
+                df["Junction"].dropna().unique().tolist()
+            )
+
+            selected_junction = st.selectbox(
+                "Select Junction",
+                junctions
+            )
+
         else:
-            input_data[col] = st.number_input(
-                f"Enter {col}",
-                value=float(df[col].median()),
-                key=f"prediction_{col}"
+            selected_junction = None
+
+    with col2:
+
+        if "Hour" in df.columns:
+
+            hours = sorted(
+                df["Hour"].dropna().unique().tolist()
             )
 
-    if st.button("Predict Traffic"):
-        input_df = pd.DataFrame(
-            [input_data],
-            columns=feature_columns
-        )
+            selected_hour = st.selectbox(
+                "Select Hour",
+                hours
+            )
 
-        prediction = model.predict(input_df)
+        else:
+            selected_hour = None
 
-        st.success(
-            f"Predicted Traffic: {prediction[0]:.2f} vehicles"
-        )
+    filtered_df = df.copy()
 
-# Traffic Level Classification
-st.header("🚦 Traffic Level Classification")
+    if selected_junction is not None:
+        filtered_df = filtered_df[
+            filtered_df["Junction"] == selected_junction
+        ]
 
-traffic_column = "Vehicles"
+    if selected_hour is not None:
+        filtered_df = filtered_df[
+            filtered_df["Hour"] == selected_hour
+        ]
 
-if traffic_column in df.columns:
-    q33 = df[traffic_column].quantile(0.33)
-    q66 = df[traffic_column].quantile(0.66)
-
-    low = (df[traffic_column] < q33).sum()
-
-    medium = (
-        (df[traffic_column] >= q33) &
-        (df[traffic_column] < q66)
-    ).sum()
-
-    high = (df[traffic_column] >= q66).sum()
-
-    traffic_levels = pd.DataFrame({
-        "Traffic Level": ["Low", "Medium", "High"],
-        "Records": [low, medium, high]
-    })
-
-    st.bar_chart(
-        traffic_levels.set_index("Traffic Level")
-    )
+    st.metric("Filtered Records", len(filtered_df))
 
     st.dataframe(
-        traffic_levels,
+        filtered_df,
         use_container_width=True
     )
 
-# Interactive Traffic Filters
-st.header("🔎 Explore Traffic Data")
-
-col1, col2 = st.columns(2)
-
-with col1:
-    junctions = sorted(df["Junction"].dropna().unique())
-
-    selected_junction = st.selectbox(
-        "Select Junction",
-        junctions
+    st.download_button(
+        "📥 Download Filtered CSV",
+        filtered_df.to_csv(index=False),
+        "urban_mobility_filtered.csv",
+        "text/csv"
     )
 
-with col2:
-    hours = sorted(df["Hour"].dropna().unique())
+# ---------------------------------
+# ABOUT PROJECT PAGE
+# ---------------------------------
 
-    selected_hour = st.selectbox(
-        "Select Hour",
-        hours
+elif page == "About Project":
+
+    st.title("📚 About Urban Mobility Analysis")
+
+    st.write("""
+    Urban Mobility Analysis is a machine learning-based
+    traffic analysis and prediction dashboard.
+
+    The project analyzes urban traffic patterns and estimates
+    vehicle counts using a trained machine learning model.
+    """)
+
+    st.subheader("🛠 Technologies Used")
+
+    st.write("""
+    - Python
+    - Pandas and NumPy
+    - Scikit-learn
+    - XGBoost
+    - Streamlit
+    - Plotly
+    - Machine Learning
+    """)
+
+    st.subheader("🎯 Project Objectives")
+
+    st.write("""
+    1. Analyze urban traffic patterns.
+    2. Identify busy traffic hours.
+    3. Compare traffic across junctions.
+    4. Predict vehicle counts using Machine Learning.
+    5. Provide interactive traffic visualizations.
+    """)
+
+    st.subheader("📊 Dataset Information")
+
+    st.write("Total Records:", len(df))
+    st.write("Total Features:", len(df.columns))
+
+    st.caption(
+        "Urban Mobility Analysis | AI-Based Traffic Intelligence"
     )
-
-filtered_df = df[
-    (df["Junction"] == selected_junction) &
-    (df["Hour"] == selected_hour)
-]
-
-st.subheader("Filtered Traffic Records")
-st.write("Records found:", len(filtered_df))
-
-st.dataframe(
-    filtered_df,
-    use_container_width=True
-)
-
-st.download_button(
-    "📥 Download Filtered Data",
-    filtered_df.to_csv(index=False),
-    "filtered_traffic_data.csv",
-    "text/csv"
-)
-
-st.divider()
-st.caption("Urban Mobility Analysis | AI-Based Traffic Analysis and Prediction")
