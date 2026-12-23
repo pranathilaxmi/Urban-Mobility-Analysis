@@ -25,4 +25,22 @@ st.success("Dataset and ML model loaded successfully!")
 st.write("Dataset Preview")
 st.dataframe(df.head())
 
-st.write("Dataset Shape:", df.shape)
+# Dashboard Overview
+st.header("📊 Dashboard Overview")
+
+col1, col2, col3 = st.columns(3)
+
+with col1:
+    st.metric("Total Records", f"{df.shape[0]:,}")
+
+with col2:
+    st.metric("Total Features", df.shape[1])
+
+with col3:
+    st.metric("Missing Values", int(df.isnull().sum().sum()))
+
+st.divider()
+
+st.subheader("Dataset Information")
+st.write("Number of Rows:", df.shape[0])
+st.write("Number of Columns:", df.shape[1])
