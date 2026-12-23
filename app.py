@@ -90,3 +90,33 @@ st.subheader("3. Traffic by Weekday")
 weekday_traffic = df.groupby("Weekday")["Vehicles"].mean()
 
 st.line_chart(weekday_traffic)
+
+# AI Traffic Prediction
+st.header("🤖 AI Traffic Prediction")
+
+st.write("Enter traffic details to predict vehicle count.")
+
+input_data = {}
+
+for col in feature_columns:
+    if col in df.columns:
+        if df[col].dtype == "object":
+            input_data[col] = st.selectbox(
+                f"Select {col}",
+                df[col].dropna().unique()
+            )
+        else:
+            input_data[col] = st.number_input(
+                f"Enter {col}",
+                value=float(df[col].median())
+            )
+
+if st.button("Predict Traffic"):
+    input_df = pd.DataFrame([input_data])
+    input_df = input_df[feature_columns]
+
+    prediction = model.predict(input_df)
+
+    st.success(
+        f"Predicted Traffic: {prediction[0]:.2f} vehicles"
+    )
