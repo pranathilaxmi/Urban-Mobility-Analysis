@@ -66,3 +66,27 @@ with col1:
 with col2:
     st.subheader("Trend")
     st.line_chart(df[selected_column].head(100))
+
+# Traffic Pattern Analysis
+st.header("📈 Traffic Pattern Insights")
+
+# Average traffic by hour
+st.subheader("1. Average Traffic by Hour")
+
+hourly_traffic = df.groupby("Hour")["Vehicles"].mean()
+
+st.bar_chart(hourly_traffic)
+
+# Traffic by junction
+st.subheader("2. Average Traffic by Junction")
+
+junction_traffic = df.groupby("Junction")["Vehicles"].mean()
+
+st.bar_chart(junction_traffic)
+
+# Traffic by weekday
+st.subheader("3. Traffic by Weekday")
+
+weekday_traffic = df.groupby("Weekday")["Vehicles"].mean()
+
+st.line_chart(weekday_traffic)
