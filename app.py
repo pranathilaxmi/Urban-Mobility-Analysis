@@ -3,10 +3,12 @@ import streamlit as st
 import pandas as pd
 import joblib
 import plotly.express as px
+import shap
+import matplotlib.pyplot as plt
 
-# ---------------------------------
+# =====================================
 # PAGE CONFIGURATION
-# ---------------------------------
+# =====================================
 
 st.set_page_config(
     page_title="Urban Mobility Analysis",
@@ -14,13 +16,14 @@ st.set_page_config(
     layout="wide"
 )
 
-# ---------------------------------
+# =====================================
 # LOAD DATA AND MODEL
-# ---------------------------------
+# =====================================
 
 @st.cache_data
 def load_data():
     return pd.read_csv("cleaned_urban_mobility.csv")
+
 
 @st.cache_resource
 def load_model():
@@ -28,15 +31,16 @@ def load_model():
     features = joblib.load("feature_columns.pkl")
     return model, features
 
+
 df = load_data()
 model, feature_columns = load_model()
 
-# ---------------------------------
+# =====================================
 # SIDEBAR NAVIGATION
-# ---------------------------------
+# =====================================
 
 st.sidebar.title("🚦 Urban Mobility")
-st.sidebar.caption("Traffic Intelligence Dashboard")
+st.sidebar.caption("Smart Traffic Intelligence")
 
 page = st.sidebar.radio(
     "Navigation",
@@ -45,6 +49,7 @@ page = st.sidebar.radio(
         "Traffic Analysis",
         "AI Prediction",
         "Explore Data",
+        "Model Explainability",
         "About Project"
     ]
 )
@@ -52,9 +57,9 @@ page = st.sidebar.radio(
 st.sidebar.divider()
 st.sidebar.success("Dataset and Model Loaded")
 
-# ---------------------------------
-# DASHBOARD PAGE
-# ---------------------------------
+# =====================================
+# DASHBOARD
+# =====================================
 
 if page == "Dashboard":
 
@@ -80,11 +85,16 @@ if page == "Dashboard":
     st.divider()
 
     st.header("📊 Dataset Preview")
-    st.dataframe(df.head(10), use_container_width=True)
 
-    st.header("📈 Traffic Overview")
+    st.dataframe(
+        df.head(10),
+        use_container_width=True
+    )
 
     if "Vehicles" in df.columns:
+
+        st.header("📈 Vehicle Distribution")
+
         fig = px.histogram(
             df,
             x="Vehicles",
@@ -95,12 +105,12 @@ if page == "Dashboard":
         st.plotly_chart(
             fig,
             use_container_width=True,
-            key="dashboard_vehicle_distribution"
+            key="dashboard_distribution"
         )
 
-# ---------------------------------
-# TRAFFIC ANALYSIS PAGE
-# ---------------------------------
+# =====================================
+# TRAFFIC ANALYSIS
+# =====================================
 
 elif page == "Traffic Analysis":
 
@@ -118,6 +128,7 @@ elif page == "Traffic Analysis":
     col1, col2 = st.columns(2)
 
     with col1:
+
         fig1 = px.histogram(
             df,
             x=selected_column,
@@ -131,6 +142,7 @@ elif page == "Traffic Analysis":
         )
 
     with col2:
+
         fig2 = px.line(
             df.head(100),
             y=selected_column,
@@ -143,13 +155,15 @@ elif page == "Traffic Analysis":
             key="analysis_trend"
         )
 
-    st.divider()
-
     if "Hour" in df.columns and "Vehicles" in df.columns:
 
         st.subheader("🚗 Average Traffic by Hour")
 
-        hourly = df.groupby("Hour")["Vehicles"].mean().reset_index()
+        hourly = (
+            df.groupby("Hour")["Vehicles"]
+            .mean()
+            .reset_index()
+        )
 
         fig3 = px.line(
             hourly,
@@ -169,14 +183,17 @@ elif page == "Traffic Analysis":
 
         st.subheader("🚦 Junction Traffic Comparison")
 
-        junction = df.groupby("Junction")["Vehicles"].mean().reset_index()
+        junction = (
+            df.groupby("Junction")["Vehicles"]
+            .mean()
+            .reset_index()
+        )
 
         fig4 = px.bar(
             junction,
             x="Junction",
             y="Vehicles",
-            title="Average Traffic by Junction",
-            color="Vehicles"
+            title="Average Traffic by Junction"
         )
 
         st.plotly_chart(
@@ -189,7 +206,11 @@ elif page == "Traffic Analysis":
 
         st.subheader("📅 Weekday Traffic")
 
-        weekday = df.groupby("Weekday")["Vehicles"].mean().reset_index()
+        weekday = (
+            df.groupby("Weekday")["Vehicles"]
+            .mean()
+            .reset_index()
+        )
 
         fig5 = px.line(
             weekday,
@@ -205,16 +226,16 @@ elif page == "Traffic Analysis":
             key="weekday_traffic"
         )
 
-# ---------------------------------
-# AI PREDICTION PAGE
-# ---------------------------------
+# =====================================
+# AI TRAFFIC PREDICTION
+# =====================================
 
 elif page == "AI Prediction":
 
     st.title("🤖 AI Traffic Prediction")
 
     st.write(
-        "Enter traffic conditions to estimate the vehicle count."
+        "Enter traffic conditions to estimate vehicle count."
     )
 
     missing_features = [
@@ -224,9 +245,7 @@ elif page == "AI Prediction":
 
     if missing_features:
 
-        st.error(
-            f"Missing model features: {missing_features}"
-        )
+        st.error(f"Missing features: {missing_features}")
 
     else:
 
@@ -239,7 +258,7 @@ elif page == "AI Prediction":
                 input_data[col] = st.number_input(
                     f"Enter {col}",
                     value=float(df[col].median()),
-                    key=f"ai_{col}"
+                    key=f"prediction_{col}"
                 )
 
             else:
@@ -249,17 +268,18 @@ elif page == "AI Prediction":
                 input_data[col] = st.selectbox(
                     f"Select {col}",
                     options,
-                    key=f"ai_{col}"
+                    key=f"prediction_{col}"
                 )
 
         if st.button("🚀 Predict Traffic", use_container_width=True):
 
-            input_df = pd.DataFrame(
-                [input_data],
-                columns=feature_columns
-            )
-
             try:
+
+                input_df = pd.DataFrame(
+                    [input_data],
+                    columns=feature_columns
+                )
+
                 prediction = model.predict(input_df)
 
                 st.success("Prediction Completed!")
@@ -270,11 +290,12 @@ elif page == "AI Prediction":
                 )
 
             except Exception as e:
+
                 st.error(f"Prediction Error: {e}")
 
-# ---------------------------------
-# EXPLORE DATA PAGE
-# ---------------------------------
+# =====================================
+# EXPLORE DATA
+# =====================================
 
 elif page == "Explore Data":
 
@@ -317,11 +338,13 @@ elif page == "Explore Data":
     filtered_df = df.copy()
 
     if selected_junction is not None:
+
         filtered_df = filtered_df[
             filtered_df["Junction"] == selected_junction
         ]
 
     if selected_hour is not None:
+
         filtered_df = filtered_df[
             filtered_df["Hour"] == selected_hour
         ]
@@ -340,9 +363,119 @@ elif page == "Explore Data":
         "text/csv"
     )
 
-# ---------------------------------
-# ABOUT PROJECT PAGE
-# ---------------------------------
+# =====================================
+# MODEL EXPLAINABILITY - SHAP
+# =====================================
+
+elif page == "Model Explainability":
+
+    st.title("🧠 Explainable Artificial Intelligence")
+
+    st.subheader("Understanding Model Predictions")
+
+    st.write("""
+    SHAP (SHapley Additive exPlanations) helps explain
+    how different input features influence the predictions
+    made by our machine learning model.
+    """)
+
+    st.info(
+        "Feature importance shows which input variables "
+        "have the greatest influence on model predictions."
+    )
+
+    if st.button("🔍 Generate SHAP Analysis"):
+
+        try:
+
+            with st.spinner("Generating SHAP explanations..."):
+
+                background = df[feature_columns].sample(
+                    min(20, len(df)),
+                    random_state=42
+                )
+
+                sample_data = df[feature_columns].sample(
+                    min(20, len(df)),
+                    random_state=21
+                )
+
+                explainer = shap.Explainer(
+                    model.predict,
+                    background,
+                    algorithm="permutation"
+                )
+
+                shap_values = explainer(
+                    sample_data,
+                    max_evals=2 * len(feature_columns) + 1
+                )
+
+            st.success("SHAP Analysis Completed!")
+
+            # Feature Importance
+            st.subheader("📊 Feature Importance")
+
+            importance = pd.DataFrame({
+                "Feature": feature_columns,
+                "Importance": abs(
+                    shap_values.values
+                ).mean(axis=0)
+            })
+
+            importance = importance.sort_values(
+                by="Importance",
+                ascending=False
+            )
+
+            fig1 = px.bar(
+                importance,
+                x="Importance",
+                y="Feature",
+                orientation="h",
+                title="Feature Importance using SHAP"
+            )
+
+            fig1.update_layout(
+                yaxis={"categoryorder": "total ascending"}
+            )
+
+            st.plotly_chart(
+                fig1,
+                use_container_width=True,
+                key="shap_importance"
+            )
+
+            # SHAP Summary
+            st.subheader("📈 SHAP Summary Plot")
+
+            shap.plots.beeswarm(
+                shap_values,
+                show=False,
+                max_display=12
+            )
+
+            fig2 = plt.gcf()
+
+            st.pyplot(
+                fig2,
+                use_container_width=True
+            )
+
+            plt.close(fig2)
+
+            st.write(
+                "Larger absolute SHAP values indicate "
+                "a greater contribution to the prediction."
+            )
+
+        except Exception as e:
+
+            st.error(f"SHAP Analysis Error: {e}")
+
+# =====================================
+# ABOUT PROJECT
+# =====================================
 
 elif page == "About Project":
 
@@ -352,7 +485,7 @@ elif page == "About Project":
     Urban Mobility Analysis is a machine learning-based
     traffic analysis and prediction dashboard.
 
-    The project analyzes urban traffic patterns and estimates
+    It analyzes urban traffic patterns and estimates
     vehicle counts using a trained machine learning model.
     """)
 
@@ -365,6 +498,8 @@ elif page == "About Project":
     - XGBoost
     - Streamlit
     - Plotly
+    - SHAP
+    - Matplotlib
     - Machine Learning
     """)
 
@@ -372,10 +507,11 @@ elif page == "About Project":
 
     st.write("""
     1. Analyze urban traffic patterns.
-    2. Identify busy traffic hours.
+    2. Identify peak traffic hours.
     3. Compare traffic across junctions.
     4. Predict vehicle counts using Machine Learning.
-    5. Provide interactive traffic visualizations.
+    5. Explain model predictions using SHAP.
+    6. Provide interactive visualizations.
     """)
 
     st.subheader("📊 Dataset Information")
