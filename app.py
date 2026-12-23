@@ -1,7 +1,7 @@
 
 import streamlit as st
 import pandas as pd
-import pickle
+import joblib
 
 st.set_page_config(
     page_title="Urban Mobility Analysis",
@@ -16,12 +16,9 @@ st.subheader("Traffic Analysis and Prediction Dashboard")
 df = pd.read_csv("cleaned_urban_mobility.csv")
 
 # Load trained model
-with open("urban_traffic_model.pkl", "rb") as file:
-    model = pickle.load(file)
+model = joblib.load("urban_traffic_model.pkl")
 
-# Load feature columns
-with open("feature_columns.pkl", "rb") as file:
-    feature_columns = pickle.load(file)
+feature_columns = joblib.load("feature_columns.pkl")
 
 st.success("Dataset and ML model loaded successfully!")
 
