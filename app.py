@@ -44,3 +44,25 @@ st.divider()
 st.subheader("Dataset Information")
 st.write("Number of Rows:", df.shape[0])
 st.write("Number of Columns:", df.shape[1])
+
+# Traffic Analysis
+st.header("🚦 Traffic Analysis")
+
+st.subheader("Dataset Overview")
+
+numeric_columns = df.select_dtypes(include="number").columns.tolist()
+
+selected_column = st.selectbox(
+    "Select a feature to analyze",
+    numeric_columns
+)
+
+col1, col2 = st.columns(2)
+
+with col1:
+    st.subheader("Distribution")
+    st.bar_chart(df[selected_column].value_counts().head(15))
+
+with col2:
+    st.subheader("Trend")
+    st.line_chart(df[selected_column].head(100))
