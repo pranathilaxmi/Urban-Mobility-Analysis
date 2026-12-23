@@ -2,7 +2,7 @@
 import streamlit as st
 import pandas as pd
 import joblib
-
+import plotly.express as px
 st.set_page_config(
     page_title="Urban Mobility Analysis",
     page_icon="🚦",
@@ -61,11 +61,39 @@ col1, col2 = st.columns(2)
 
 with col1:
     st.subheader("Distribution")
-    st.bar_chart(df[selected_column].value_counts().head(15))
+    fig1 = px.histogram(
+    df,
+    x=selected_column,
+    title=f"Distribution of {selected_column}"
+)
+
+st.plotly_chart(fig1, use_container_width=True)
+
+fig2 = px.line(
+    df.head(100),
+    y=selected_column,
+    title=f"Trend of {selected_column}"
+)
+
+st.plotly_chart(fig2, use_container_width=True)
 
 with col2:
     st.subheader("Trend")
-    st.line_chart(df[selected_column].head(100))
+    fig1 = px.histogram(
+    df,
+    x=selected_column,
+    title=f"Distribution of {selected_column}"
+)
+
+st.plotly_chart(fig1, use_container_width=True)
+
+fig2 = px.line(
+    df.head(100),
+    y=selected_column,
+    title=f"Trend of {selected_column}"
+)
+
+st.plotly_chart(fig2, use_container_width=True)
 
 # Traffic Pattern Analysis
 st.header("📈 Traffic Pattern Insights")
