@@ -120,3 +120,26 @@ if st.button("Predict Traffic"):
     st.success(
         f"Predicted Traffic: {prediction[0]:.2f} vehicles"
     )
+
+# Traffic Level Analysis
+st.header("🚦 Traffic Level Classification")
+
+traffic_column = "Vehicles"
+
+if traffic_column in df.columns:
+    low = (df[traffic_column] < df[traffic_column].quantile(0.33)).sum()
+    medium = (
+        (df[traffic_column] >= df[traffic_column].quantile(0.33)) &
+        (df[traffic_column] < df[traffic_column].quantile(0.66))
+    ).sum()
+    high = (df[traffic_column] >= df[traffic_column].quantile(0.66)).sum()
+
+    traffic_levels = pd.DataFrame({
+        "Traffic Level": ["Low", "Medium", "High"],
+        "Records": [low, medium, high]
+    })
+
+    st.bar_chart(traffic_levels.set_index("Traffic Level"))
+    st.dataframe(traffic_levels, use_container_width=True)
+else:
+    st.warning("Vehicles column not found.")
